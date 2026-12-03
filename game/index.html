@@ -12,6 +12,62 @@
         document.documentElement.dataset.motion = motion === 'true' ? 'reduced' : 'full';
     } catch {}
   </script>
+  <meta name="referrer" content="no-referrer">
+  <!-- Anonymous aggregate statistics; the game never waits for analytics. -->
+  <script id="togi-analytics">
+    (() => {
+      const path = "/face-pottery-workshop/";
+      if (location.protocol !== "https:" ||
+          location.hostname !== "choi-seungpyo.github.io" ||
+          !location.pathname.startsWith(path) ||
+          navigator.doNotTrack === "1" ||
+          navigator.globalPrivacyControl === true) return;
+
+      window.goatcounter = { no_onload: true, referrer: "" };
+      const queue = [];
+      let ready = false, failed = false;
+      const allowed = new Set([path, "page_load", "workshop_start", "workshop_complete"]);
+      function send(metric) {
+        try {
+          window.goatcounter.count({
+            path: metric,
+            title: metric,
+            referrer: "",
+            event: metric !== path,
+            no_session: metric !== path
+          });
+        } catch { /* Analytics must never interrupt play. */ }
+      }
+      window.togiTrack = (metric) => {
+        if (failed || !allowed.has(metric)) return;
+        if (ready) send(metric);
+        else if (queue.length < 100) queue.push(metric);
+      };
+      function visit() {
+        window.togiTrack(path);
+        window.togiTrack("page_load");
+      }
+      if (document.prerendering)
+        document.addEventListener("prerenderingchange", visit, { once: true });
+      else visit();
+
+      const script = document.createElement("script");
+      script.async = true;
+      script.src = "https://gc.zgo.at/count.js";
+      script.referrerPolicy = "no-referrer";
+      script.setAttribute("data-goatcounter",
+        "https://face-pottery-workshop.goatcounter.com/count");
+      script.onload = () => {
+        ready = true;
+        queue.splice(0).forEach(send);
+      };
+      script.onerror = () => {
+        failed = true;
+        queue.length = 0;
+      };
+      document.head.appendChild(script);
+    })();
+  </script>
   <style>
     #loading{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#f4e6ca;color:#624b32;text-align:center;padding:24px;font:15px/1.6 sans-serif}
     .loading-friends{display:flex;align-items:flex-end;justify-content:center;gap:14px;flex:none;height:106px;margin:0 0 20px}
