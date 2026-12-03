@@ -70,10 +70,20 @@ try{
   console.log(`Journey ${viewport.width}: loading`);
   const mobile=viewport.width<800;
   const context=await browser.newContext({viewport,reducedMotion:'reduce',hasTouch:mobile,isMobile:mobile,deviceScaleFactor:mobile?2:1});
+  await context.addInitScript(()=>{
+   // Local mock: no external analytics or production data pollution.
+   window.togiTrack=event=>{
+    const events=JSON.parse(sessionStorage.getItem('togi-test-events')??'[]');
+    events.push(event);
+    sessionStorage.setItem('togi-test-events',JSON.stringify(events));
+   };
+  });
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/`);
    await page.waitForSelector('#loading',{state:'detached'});await page.locator('[data-action="new"]').click();await settle(page);
+   const analyticsEvents=()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem('togi-test-events')??'[]'));
+   assert.deepEqual(await analyticsEvents(),['workshop_start'],'new work starts exactly once');
    const original=await page.evaluate(()=>Array.from(window.togi.save.document.outerXYZ));
    await page.locator('[data-action="help"]').click();
    await page.locator('[data-action="credits"]').click();
@@ -218,6 +228,7 @@ try{
    await page.locator('[data-action="next"]').click();
    await settle(page);
    assert.equal(await page.getAttribute('body','data-stage'),'ending');
+   assert.deepEqual(await analyticsEvents(),['workshop_start','workshop_complete'],'resuming after reload does not repeat start; ending completes once');
    assert.equal(await page.locator('.photo-editor').count(),0,'finishing never requires a photo');
    await page.locator('[data-action="ending-credits"]').click();await checkMuseumEnding(page);
    await page.evaluate(async()=>{
@@ -297,6 +308,7 @@ try{
    assert.ok(await page.evaluate(()=>window.togi.world.pottery.root.rotation.y)<ownBefore-.1,'own artwork remains rotatable on the ending screen');
    await checkExhibitFit(page);
    await checkSiruFit(page,drag);
+   assert.deepEqual(await analyticsEvents(),['workshop_start','workshop_complete'],'photo and stage revisits never duplicate analytics');
    assert.deepEqual(errors,[]);
    console.log(`PASS: ${viewport.width} complete journey and preserved artwork.`);
   }catch(error){await mkdir('asset/review',{recursive:true});await page.screenshot({path:`asset/review/journey-${viewport.width}-failure.png`});throw error;}
