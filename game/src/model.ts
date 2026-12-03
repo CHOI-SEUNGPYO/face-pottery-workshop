@@ -70,6 +70,8 @@ export interface GameSave {
   excavationLayout?: "terrain-v1" | "terrain-v2";
   assembledRevision: string | null;
   rotation: number;
+  // Local per-work completion state; never sent to analytics.
+  analytics?: { completed: boolean };
 }
 export const clamp = (v: number, a: number, b: number) =>
   Math.max(a, Math.min(b, v));
@@ -302,6 +304,7 @@ export function validateSave(value: unknown): value is GameSave {
     );
   return !!(
     s?.schemaVersion === 2 &&
+    (s.analytics === undefined || typeof s.analytics?.completed === "boolean") &&
     order.includes(s.stage) &&
     d?.schemaVersion === 2 &&
     d.topologyId === "shell-96x64-v1" &&
