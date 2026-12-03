@@ -456,7 +456,14 @@ function showStory(photoId?:string,target:SceneId=stage) {
   dialog.querySelector<HTMLElement>('.photo-picker')!.scrollLeft=photoScroll;
   if(focusAction)Array.from(dialog.querySelectorAll<HTMLButtonElement>('button')).find(b=>b.dataset.action===focusAction)?.focus({preventScroll:true});
 }
-async function go(next: SceneId) {
+type AnalyticsEvent = "workshop_start" | "workshop_complete";
+function trackEvent(event: AnalyticsEvent) {
+  try {
+    const w = window as Window & { togiTrack?: (event: AnalyticsEvent) => void };
+    w.togiTrack?.(event);
+  } catch { /* Analytics must never interrupt play. */ }
+}
+async function go(next: SceneId, intent?: "new" | "complete") {
   stopBodyGuide();
   clearRefineTip();
   cancelGesture();
@@ -490,6 +497,16 @@ async function go(next: SceneId) {
   // Failed preloads are retried with visible feedback when entering that scene.
   if(next==='inspect')void world.prepareScene('firing').catch(()=>{});
   if(next==='assembly')void world.prepareScene('compare').catch(()=>{});
+  // Count only successful user-initiated transitions, never generic re-entry.
+  if (intent === "new" && next === "body" && !save.analytics) {
+    save.analytics = { completed: false };
+    trackEvent("workshop_start");
+  }
+  if (intent === "complete" && next === "ending" &&
+      save.analytics && !save.analytics.completed) {
+    save.analytics.completed = true;
+    trackEvent("workshop_complete");
+  }
   if (next !== "welcome") void persist();
 }
 async function travelTo(next:SceneId,label:string){
@@ -618,7 +635,7 @@ async function next() {
     toast("토기를 끌어 놓거나 시루에 얹기 버튼을 눌러 보세요.");
     return;
   }
-  if(stage==='compare'){go('ending');return;}
+  if(stage==='compare'){go('ending','complete');return;}
   if(stage==='ending'){modal(endingMarkup());return;}
   if(stage==='inspect'){await travelTo('firing','가마로 이동하고 있어요');return;}
   if(stage==='assembly'){await travelTo('compare','박물관으로 이동하고 있어요');return;}
@@ -857,7 +874,7 @@ function aNew() {
   history.undoStack = [];
   history.redoStack = [];
   world.update();
-  go("body");
+  go("body", "new");
 }
 
 function projectedCentreX() {
