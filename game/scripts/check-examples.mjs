@@ -44,7 +44,7 @@ try{
           return window.togi.world.renderer.info.memory.geometries;
         });
         if(!fromWelcome)await page.locator('[data-action="help"]').click();
-        await page.locator('[data-action="example-artwork"]').click();
+        await page.getByRole('button',{name:'개발자 작품 보러가기',exact:true}).click();
         const canvas=page.locator('.example-viewer canvas');await canvas.waitFor();
         assert.deepEqual(await page.evaluate(()=>window.exampleFinish),firedFinish,'the example shows kiln-fired clay on its body, rim, interior and openings');
         assert.match(await page.locator('.example-caption').textContent(),/게임을 만든 사람.*빚고 구운.*복원품은 아니/s);

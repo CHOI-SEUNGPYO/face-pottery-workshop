@@ -138,6 +138,7 @@ const button = (
   disabled = false,
 ) =>
   `<button type="button" data-action="${action}" class="${classes}" ${disabled ? "disabled" : ""} aria-label="${label}" title="${label}">${icon(ico)}<span>${label}</span></button>`;
+const developerArtworkButton = (classes: string) => button('example-artwork', '개발자 작품 보러가기', 'rotate', classes);
 function toast(text: string) {
   toastElement.textContent = text;
   toastElement.classList.add("visible");
@@ -305,7 +306,7 @@ function updateUI() {
   if (stage === "welcome") {
     hud.innerHTML =
       header +
-      `<div class="work-area" aria-hidden="true"></div><section class="welcome-copy">${partnerMarks(true)}<h1>세 얼굴을 가진 토기,<br><em>내 손으로 만들어 볼까?</em></h1><figure class="welcome-artifact"><button class="artifact-zoom" data-action="welcome-photo" aria-label="실제 유물의 세 얼굴 크게 보기"></button><img src="${museumAsset('face-three-sides.jpg')}" alt="하나의 실제 얼굴모양토기를 세 방향에서 본 사진. 서로 다른 표정이 새겨져 있어요."><figcaption>실제 유물의 세 얼굴 ⊕<small>문화재청 제공 · 경향신문 게재</small></figcaption></figure><p class="welcome-purpose">경산 소월리의 <strong>얼굴모양토기</strong>를 살펴보고,<br> 내가 빚은 몸체에 눈과 입을 만들어 보세요.</p><ol class="welcome-path" aria-label="체험 순서"><li>몸체 빚기</li><li>얼굴 만들기</li><li>유물과 비교</li></ol><p class="ai-notice">AI(인공지능) 활용 제작 · 실제 제작 과정과는 달라요.</p><div class="welcome-start"><div class="welcome-actions">${saved ? button('continue', saved.stage==='ending'?'완성작 다시 보기':'이어 만들기', 'play', 'primary large') + button('new','새 작품 만들기','plus','secondary') : button('new','얼굴모양토기 만들기','next','primary large')}</div><button data-action="example-artwork" class="welcome-example">${icon("rotate")}예시 작품 감상</button></div></section><nav class="welcome-foot" aria-label="박물관과 제작 안내">${museumHomeLink()}<button data-action="credits" class="credits-link">게임 소개·제작</button></nav>`;
+      `<div class="work-area" aria-hidden="true"></div><section class="welcome-copy">${partnerMarks(true)}<h1>세 얼굴을 가진 토기,<br><em>내 손으로 만들어 볼까?</em></h1><figure class="welcome-artifact"><button class="artifact-zoom" data-action="welcome-photo" aria-label="실제 유물의 세 얼굴 크게 보기"></button><img src="${museumAsset('face-three-sides.jpg')}" alt="하나의 실제 얼굴모양토기를 세 방향에서 본 사진. 서로 다른 표정이 새겨져 있어요."><figcaption>실제 유물의 세 얼굴 ⊕<small>문화재청 제공 · 경향신문 게재</small></figcaption></figure><p class="welcome-purpose">경산 소월리의 <strong>얼굴모양토기</strong>를 살펴보고,<br> 내가 빚은 몸체에 눈과 입을 만들어 보세요.</p><ol class="welcome-path" aria-label="체험 순서"><li>몸체 빚기</li><li>얼굴 만들기</li><li>유물과 비교</li></ol><p class="ai-notice">AI(인공지능) 활용 제작 · 실제 제작 과정과는 달라요.</p><div class="welcome-start"><div class="welcome-actions">${saved ? button('continue', saved.stage==='ending'?'완성작 다시 보기':'이어 만들기', 'play', 'primary large') + button('new','새 작품 만들기','plus','secondary') : button('new','얼굴모양토기 만들기','next','primary large')}</div>${developerArtworkButton('welcome-example')}</div></section><nav class="welcome-foot" aria-label="박물관과 제작 안내">${museumHomeLink()}<button data-action="credits" class="credits-link">게임 소개·제작</button></nav>`;
     layoutUI();
     restoreFocus();
     return;
@@ -403,7 +404,7 @@ function modal(html: string) {
     dialog.removeAttribute('aria-label');
   } else {
     dialog.removeAttribute('aria-labelledby');
-    dialog.setAttribute('aria-label', html.includes('example-viewer-root') ? '예시 작품 감상' : '내 작품 사진');
+    dialog.setAttribute('aria-label', html.includes('example-viewer-root') ? '개발자 작품 감상' : '내 작품 사진');
   }
   if(!dialog.open) dialog.showModal();
   dialog.querySelector<HTMLElement>("button")?.focus();
@@ -659,7 +660,7 @@ document.addEventListener("click", async (e) => {
   }
   const a = el.dataset.action!;
   if(a==='example-artwork'){
-    modal('<div id="example-viewer-root"><p role="status">예시 작품을 불러오고 있어요.</p></div>');
+    modal('<div id="example-viewer-root"><p role="status">개발자 작품을 불러오고 있어요.</p></div>');
     const root=dialog.querySelector<HTMLElement>('#example-viewer-root')!;
     const request=new AbortController();exampleRequest=request;
     let view:ReturnType<World['createExampleView']>|undefined;
@@ -672,7 +673,7 @@ document.addEventListener("click", async (e) => {
       exampleViewer=new ExampleViewer(root,view);
     }catch{
       view?.dispose();
-      if(root.isConnected&&!request.signal.aborted)root.innerHTML='<p role="alert">예시 작품을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>';
+      if(root.isConnected&&!request.signal.aborted)root.innerHTML='<p role="alert">개발자 작품을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>';
     }
     return;
   }
@@ -757,7 +758,7 @@ document.addEventListener("click", async (e) => {
     modal(
       `<div class="help-copy"><p class="eyebrow">${scenes[stage].eyebrow}</p><h2>이 장면에서 해 볼 일</h2><ul class="stage-tips">${stageTips[stage].map(tip => `<li>${tip}</li>`).join("")}</ul>${stage==="body"?button("shape-guide","몸체 빚는 동작 다시 보기","shape","secondary"):""}${["body","mouth","faces"].includes(stage)?button("turn-guide","돌리는 동작 다시 보기","rotate","secondary"):""}<details class="gesture-help"><summary>화면 조작 알아보기</summary><p>체험 중에 토기 주변의 빈 곳을 끌어 방향을 바꿔요. 두 손가락을 벌리거나 마우스 휠을 굴리면 확대할 수 있어요. 만들기 단계에서는 되돌리기 버튼이나 Ctrl / ⌘ + Z로 방금 한 작업을 되돌려요.</p></details><label class="motion-setting"><input id="reduce-motion" type="checkbox" ${world.reduced ? "checked" : ""}> 움직임 줄이기</label><section class="help-credits"><p>${AI_CONTENT_LABEL}</p><div class="credits-actions"><button data-action="credits" class="secondary">AI 제작·출처 안내</button>${museumHomeLink()}</div></section></div>`,
     );
-    dialog.querySelector('.help-credits')!.insertAdjacentHTML('beforebegin',`<section class="help-artworks"><h3>작품 감상과 보관</h3><p>예시 작품을 돌려 보고, 내 작품도 파일로 간직해 보세요.</p><div class="help-artwork-actions">${button('example-artwork','예시 작품 감상','rotate','secondary')}${stage!=='welcome'||saved?button('export-artwork','내 작품 파일 저장','download','secondary'):''}</div></section>`);
+    dialog.querySelector('.help-credits')!.insertAdjacentHTML('beforebegin',`<section class="help-artworks"><h3>작품 감상과 보관</h3><p>개발자가 빚은 토기를 돌려 보고, 내 작품도 파일로 간직해 보세요.</p><div class="help-artwork-actions">${developerArtworkButton('secondary')}${stage!=='welcome'||saved?button('export-artwork','내 작품 파일 저장','download','secondary'):''}</div></section>`);
     return;
   }
   if (a === "new") {
